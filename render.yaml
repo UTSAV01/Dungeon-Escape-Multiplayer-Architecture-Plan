@@ -1,0 +1,24 @@
+# Render Blueprint — one-click HTTPS deployment for Dungeon Escape
+# Push this repo to GitHub, then choose "New + -> Blueprint" on render.com.
+services:
+  - type: web
+    name: dungeon-escape
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Optional: set your final Render URL once created to lock down Socket.IO CORS
+      - key: ALLOWED_ORIGINS
+        sync: false
+      # Optional: configure TURN for mobile-data WebRTC VOIP (see .env.example)
+      - key: TURN_URLS
+        sync: false
+      - key: TURN_USERNAME
+        sync: false
+      - key: TURN_CREDENTIAL
+        sync: false

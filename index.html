@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#141b2d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>Dungeon Escape</title>
+  </head>
+  <body>
+    <!-- In-Game HUD (hidden while on the Home Screen) -->
+    <div id="hud" class="hidden">
+      <div class="hud-header">
+        <div class="hud-top-row">
+          <span class="badge" id="stage-badge">STAGE 4 · LEVEL 1</span>
+          <div class="level-tabs">
+            <button class="lvl-btn active" data-level="0" type="button">L1</button>
+            <button class="lvl-btn" data-level="1" type="button">L2</button>
+            <button class="lvl-btn" data-level="2" type="button">L3</button>
+            <button class="lvl-btn menu-btn" id="guide-btn" type="button" title="Toggle Objective Arrow">Guide</button>
+            <button class="lvl-btn menu-btn" id="map-btn" type="button" title="Toggle Mini-Map (M)">Map</button>
+            <button class="lvl-btn menu-btn" id="cam-reset-btn" type="button" title="Recenter Camera (C)">Cam</button>
+            <button class="lvl-btn menu-btn" id="pause-btn" type="button" title="Pause Menu (Esc)">Pause</button>
+            <button class="lvl-btn menu-btn hidden" id="mute-btn" type="button" title="Toggle Sound">SFX On</button>
+            <button class="lvl-btn menu-btn hidden" id="menu-btn" type="button">Home</button>
+          </div>
+        </div>
+        <h1 id="level-title">Sunlit Vestibule</h1>
+        <p id="level-hint">Push crates onto both seals, and search the north alcoves for clues &amp; relics.</p>
+      </div>
+      <div class="hud-stats">
+        <div class="stat p1" id="active-player">Controlling: P1 (Teal)</div>
+        <div class="stat hidden" id="room-status">Room: ----- · 0 / 2</div>
+        <div class="stat" id="timer-status">00:00.0</div>
+        <div class="stat" id="plate-status">Seals: 0 / 2</div>
+        <div class="stat hidden" id="rune-status">Runes: 0 / 3</div>
+        <div class="stat" id="exit-status">Gate: Sealed</div>
+        <button class="stat stat-btn" id="journal-btn" type="button">Satchel: 0 · Clues: 0 (J)</button>
+      </div>
+    </div>
+
+    <div id="toast-box" class="hidden"></div>
+
+    <!-- Guided Step-by-Step Tutorial Banner (Level 1) -->
+    <div id="tutorial-banner" class="hidden">
+      <span class="badge" id="tutorial-step-badge">TUTORIAL · 1 / 5</span>
+      <span id="tutorial-step-text">Walk up to The Gatekeeper ahead and press F / Use.</span>
+    </div>
+
+    <button id="interact-prompt" class="hidden" type="button">
+      <kbd>F</kbd> <span id="interact-text">Interact</span>
+    </button>
+
+    <div id="minimap-wrap" class="hidden">
+      <canvas id="minimap" width="144" height="144"></canvas>
+    </div>
+
+    <!-- In-Game Multiplayer Voice Chat Bar (VOIP) -->
+    <div id="voice-bar" class="hidden">
+      <div class="voice-controls-row">
+        <button id="voice-join-btn" class="voice-btn" type="button">Join Voice</button>
+        <button id="voice-mute-btn" class="voice-btn hidden" type="button" title="Toggle Mic (V)">Mic On</button>
+      </div>
+      <div id="voice-peers" class="voice-peers"></div>
+    </div>
+
+    <div id="signal-bar" class="hidden">
+      <button class="sig-btn" data-signal="Come here!" type="button">1 · Come here!</button>
+      <button class="sig-btn" data-signal="Push this!" type="button">2 · Push this!</button>
+      <button class="sig-btn" data-signal="Found a clue!" type="button">3 · Clue!</button>
+      <button class="sig-btn" data-signal="Ready!" type="button">4 · Ready!</button>
+    </div>
+
+    <div id="controls-bar" class="hidden">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+      <span><kbd>Space</kbd> Jump</span>
+      <span><kbd>F</kbd> Use</span>
+      <span><kbd>G</kbd> Ping</span>
+      <span><kbd>M</kbd> Map</span>
+      <span><kbd>C</kbd> Cam</span>
+      <span id="voice-hint" class="hidden"><kbd>V</kbd> Mic</span>
+      <span><kbd>Esc</kbd> Pause</span>
+      <span id="switch-hint"><kbd>Tab</kbd> Swap</span>
+    </div>
+
+    <!-- Android / Touch Controls (auto-shown on touchscreens during gameplay) -->
+    <div id="touch-controls" class="hidden">
+      <div id="joy-zone" aria-label="Movement Joystick">
+        <div id="joy-base">
+          <div id="joy-knob"></div>
+        </div>
+      </div>
+      <div id="touch-actions">
+        <button id="touch-jump-btn" class="touch-btn touch-jump" type="button">Jump</button>
+        <button id="touch-interact-btn" class="touch-btn touch-primary" type="button" disabled>Use</button>
+        <button id="touch-ping-btn" class="touch-btn" type="button">Ping</button>
+        <button id="touch-signal-btn" class="touch-btn" type="button">Say</button>
+        <button id="touch-mic-btn" class="touch-btn hidden" type="button">Mic</button>
+        <button id="touch-journal-btn" class="touch-btn" type="button">Bag</button>
+        <button id="touch-switch-btn" class="touch-btn hidden" type="button">Swap</button>
+        <button id="touch-reset-btn" class="touch-btn touch-small" type="button">Reset</button>
+        <button id="touch-cam-btn" class="touch-btn touch-small" type="button">Cam</button>
+      </div>
+    </div>
+
+    <div id="rotate-hint" class="hidden">
+      <span>Rotate your phone to landscape for the best view.</span>
+      <button id="dismiss-rotate-btn" class="secondary-btn small-btn" type="button">OK</button>
+    </div>
+
+    <!-- =====================================================
+         FULL-SCREEN HOME HUB (Live 3D explorer on left, tabs on right)
+         ===================================================== -->
+    <div id="home-overlay">
+      <header class="home-topbar">
+        <div class="home-brand">
+          <span class="home-brand-dot"></span>
+          <span>DUNGEON ESCAPE</span>
+        </div>
+
+        <nav class="home-nav" aria-label="Home Navigation">
+          <button class="nav-tab active" data-tab="play" type="button">Play</button>
+          <button class="nav-tab" data-tab="wardrobe" type="button">Wardrobe</button>
+          <button class="nav-tab" data-tab="achievements" type="button">Achievements</button>
+          <button class="nav-tab" data-tab="records" type="button">Records</button>
+        </nav>
+
+        <div class="home-currency">
+          <span class="pill-chip gold-chip" id="home-gold">120g</span>
+          <span class="pill-chip level-chip" id="home-level">Lv. 1</span>
+          <button class="lvl-btn menu-btn" id="home-settings-btn" type="button">Settings</button>
+          <button class="lvl-btn menu-btn" id="home-mute-btn" type="button">SFX On</button>
+        </div>
+      </header>
+
+      <div class="hero-stage-caption">
+        <div class="hero-name-plate" id="hero-stage-name">Explorer</div>
+        <div class="hero-stage-sub" id="hero-stage-sub">Level 1 · Drag to rotate 360°</div>
+      </div>
+
+      <main class="home-panel">
+        <!-- TAB 1: PLAY & LOBBY -->
+        <section id="tab-play" class="hub-tab">
+          <div class="player-summary-card">
+            <div class="summary-top">
+              <div class="profile-info">
+                <span class="roster-dot" id="profile-dot"></span>
+                <span id="profile-name">Explorer</span>
+              </div>
+              <button id="open-wardrobe-quick-btn" class="secondary-btn small-btn" type="button">Wardrobe</button>
+            </div>
+            <div class="xp-row">
+              <span id="home-xp-label">Level 1 · 0 / 120 XP</span>
+              <span id="home-ach-label">Achievements: 0 / 8</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="home-xp-bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="daily-card" id="home-daily-card">
+            <div class="daily-top">
+              <span class="section-label">Daily Quest</span>
+              <span class="daily-reward" id="daily-reward">+50g · +50 XP</span>
+            </div>
+            <div class="daily-title" id="daily-title">Clear a chamber today</div>
+            <div class="progress-track slim">
+              <div class="progress-fill gold-fill" id="daily-bar" style="width: 0%"></div>
+            </div>
+            <div class="daily-progress-text" id="daily-progress-text">0 / 1</div>
+          </div>
+
+          <div id="lobby-entry">
+            <div class="lobby-section">
+              <div class="section-label">Create Co-op Lobby</div>
+              <div class="party-size-row">
+                <button class="size-btn active" data-size="2" type="button">2 Players</button>
+                <button class="size-btn" data-size="3" type="button">3 Players</button>
+                <button class="size-btn" data-size="4" type="button">4 Players</button>
+              </div>
+              <button id="create-room-btn" class="primary-btn full-btn" type="button">
+                Create Room
+              </button>
+            </div>
+
+            <div class="lobby-divider"><span>OR JOIN WITH CODE</span></div>
+
+            <div class="join-row">
+              <input
+                id="join-code-input"
+                type="text"
+                maxlength="5"
+                placeholder="ROOM CODE"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="join-room-btn" class="secondary-btn" type="button">Join</button>
+            </div>
+
+            <div class="lobby-divider"><span>OR PLAY SOLO</span></div>
+
+            <button id="solo-btn" class="secondary-btn full-btn" type="button">
+              Launch Solo Expedition
+            </button>
+          </div>
+
+          <div id="lobby-waiting" class="hidden">
+            <div class="room-code-box">
+              <span class="section-label">ROOM CODE</span>
+              <div class="room-code-row">
+                <span id="lobby-code">-----</span>
+                <button id="copy-code-btn" class="secondary-btn small-btn" type="button">Copy</button>
+                <button id="copy-invite-btn" class="secondary-btn small-btn" type="button">Invite Link</button>
+              </div>
+            </div>
+
+            <div class="lobby-roster" id="lobby-roster"></div>
+
+            <div class="lobby-voice-box">
+              <div class="lobby-voice-row">
+                <button id="lobby-voice-btn" class="secondary-btn small-btn" type="button">Join Voice</button>
+                <button id="lobby-mute-btn" class="secondary-btn small-btn hidden" type="button">Mic On</button>
+                <span id="lobby-voice-status" class="voice-status-text">Voice off</span>
+              </div>
+              <p id="lobby-voice-error" class="lobby-error hidden"></p>
+            </div>
+
+            <p id="waiting-status" class="waiting-text">Waiting for players...</p>
+
+            <div class="clear-actions">
+              <button id="start-game-btn" class="primary-btn" type="button">Start Game</button>
+              <button id="waiting-customize-btn" class="secondary-btn" type="button">Wardrobe</button>
+              <button id="leave-room-btn" class="secondary-btn" type="button">Leave</button>
+            </div>
+          </div>
+
+          <p id="lobby-error" class="lobby-error hidden"></p>
+        </section>
+
+        <!-- TAB 2: WARDROBE / LIVE 3D CHARACTER CUSTOMIZER -->
+        <section id="tab-wardrobe" class="hub-tab hidden">
+          <div class="customizer-header">
+            <div>
+              <span class="badge">EXPLORER WARDROBE</span>
+              <h3>Customize Look</h3>
+            </div>
+            <div class="level-tabs">
+              <button id="face-front-btn" class="secondary-btn small-btn" type="button">Front</button>
+              <button id="random-look-btn" class="secondary-btn small-btn" type="button">Random</button>
+            </div>
+          </div>
+
+          <div class="custom-group">
+            <label class="section-label" for="custom-name-input">Nickname</label>
+            <input
+              id="custom-name-input"
+              type="text"
+              maxlength="14"
+              placeholder="Your Name"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="custom-group">
+            <div class="section-label">Archetype / Silhouette</div>
+            <div id="opt-archetype" class="chip-row"></div>
+          </div>
+
+          <div class="custom-group">
+            <div class="section-label">Body Type</div>
+            <div id="opt-body" class="chip-row"></div>
+          </div>
+
+          <div class="custom-group">
+            <div class="section-label">Style / Gender</div>
+            <div id="opt-gender" class="chip-row"></div>
+          </div>
+
+          <div class="custom-group">
+            <div class="section-label">Skin Tone</div>
+            <div id="opt-skin" class="swatch-row"></div>
+          </div>
+
+          <div class="custom-group">
+            <div class="section-label">Eye Color</div>
+            <div id="opt-eyes" class="swatch-row"></div>
+          </div>
+
+          <div class="custom-group">
+            <div class="section-label">Hairstyle</div>
+            <div id="opt-hair" class="chip-row"></div>
+          </div>
+
+          <div class="custom-group">
+            <div class="section-label">Hair Color</div>
+            <div id="opt-hair-color" class="swatch-row"></div>
+          </div>
+
+          <div class="custom-group">
+            <div class="section-label">Headwear</div>
+            <div id="opt-headwear" class="chip-row"></div>
+          </div>
+
+          <div class="custom-group">
+            <div class="section-label">Outfit Color</div>
+            <div id="opt-outfit" class="swatch-row"></div>
+          </div>
+
+          <p id="wardrobe-msg" class="lobby-error hidden"></p>
+        </section>
+
+        <!-- TAB 3: ACHIEVEMENTS -->
+        <section id="tab-achievements" class="hub-tab hidden">
+          <div class="customizer-header">
+            <div>
+              <span class="badge">EXPLORER BADGES</span>
+              <h3>Achievements</h3>
+            </div>
+            <span class="pill-chip" id="ach-count-pill">0 / 8</span>
+          </div>
+          <div id="ach-list" class="hub-grid-list"></div>
+        </section>
+
+        <!-- TAB 4: RECORDS & RELIC CODEX -->
+        <section id="tab-records" class="hub-tab hidden">
+          <div class="customizer-header">
+            <div>
+              <span class="badge">LIFETIME STATS</span>
+              <h3>Records &amp; Codex</h3>
+            </div>
+          </div>
+
+          <div id="records-stats-grid" class="clear-stats-grid"></div>
+
+          <div class="custom-group">
+            <div class="section-label">Best Chamber Times</div>
+            <div id="records-times" class="journal-list"></div>
+          </div>
+
+          <div class="custom-group">
+            <div class="section-label">Relic Codex</div>
+            <div id="records-codex" class="journal-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="journal-overlay" class="hidden">
+      <div class="journal-card">
+        <div class="journal-header">
+          <div>
+            <span class="badge">SHARED PARTY LOG</span>
+            <h3>Satchel &amp; Clue Journal</h3>
+          </div>
+          <button id="close-journal-btn" class="secondary-btn small-btn" type="button">Close (J)</button>
+        </div>
+
+        <div class="journal-section">
+          <div class="section-label">Carry-Over Relics &amp; Keys</div>
+          <div id="journal-items" class="journal-list"></div>
+        </div>
+
+        <div class="journal-section">
+          <div class="section-label">Discovered Clues</div>
+          <div id="journal-clues" class="journal-list"></div>
+        </div>
+
+        <div class="journal-footer">
+          <button id="new-run-btn" class="secondary-btn small-btn" type="button">New Run (Clear Satchel)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu (Esc on PC / Pause button on Android) -->
+    <div id="pause-overlay" class="hidden">
+      <div class="modal-card">
+        <span class="badge">PAUSED</span>
+        <h3>Dungeon Escape</h3>
+        <div class="pause-actions">
+          <button id="pause-resume-btn" class="primary-btn full-btn" type="button">Resume</button>
+          <button id="pause-settings-btn" class="secondary-btn full-btn" type="button">Settings</button>
+          <button id="pause-journal-btn" class="secondary-btn full-btn" type="button">Satchel &amp; Clues</button>
+          <button id="pause-fullscreen-btn" class="secondary-btn full-btn" type="button">Toggle Fullscreen</button>
+          <button id="pause-restart-btn" class="secondary-btn full-btn" type="button">Restart Chamber</button>
+          <button id="pause-home-btn" class="secondary-btn full-btn" type="button">Return Home</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal (accessible from both Home Screen & Pause Menu) -->
+    <div id="settings-overlay" class="hidden">
+      <div class="modal-card settings-card">
+        <div class="customizer-header">
+          <div>
+            <span class="badge">PREFERENCES</span>
+            <h3>Settings</h3>
+          </div>
+          <button id="close-settings-btn" class="secondary-btn small-btn" type="button">Done</button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <span>SFX Volume</span>
+            <span id="set-volume-val">85%</span>
+          </div>
+          <input id="set-volume" type="range" min="0" max="100" step="5" value="85" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <span>Camera Sensitivity</span>
+            <span id="set-sens-val">1.0×</span>
+          </div>
+          <input id="set-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <span>Android Joystick Size</span>
+            <span id="set-joy-val">100%</span>
+          </div>
+          <input id="set-joy" type="range" min="0.75" max="1.35" step="0.05" value="1.0" />
+        </div>
+
+        <div class="setting-toggle-row">
+          <span>Graphics Quality</span>
+          <div class="chip-row">
+            <button id="gfx-high-btn" class="chip-btn active" type="button">High</button>
+            <button id="gfx-low-btn" class="chip-btn" type="button">Low (Fast)</button>
+          </div>
+        </div>
+
+        <label class="setting-toggle-row check-row">
+          <span>Invert Horizontal Drag</span>
+          <input id="set-invert" type="checkbox" />
+        </label>
+
+        <label class="setting-toggle-row check-row">
+          <span>Android Vibration (Haptics)</span>
+          <input id="set-haptics" type="checkbox" checked />
+        </label>
+      </div>
+    </div>
+
+    <!-- Keeper NPC Dialogue & Key Forging Modal -->
+    <div id="npc-overlay" class="hidden">
+      <div class="modal-card npc-card">
+        <span class="badge">THE GATEKEEPER</span>
+        <h3 id="npc-title">Keeper of the Hall</h3>
+        <p id="npc-dialogue" class="npc-text"></p>
+        <div class="shard-status-row" id="npc-shards"></div>
+        <div class="pause-actions">
+          <button id="npc-forge-btn" class="primary-btn full-btn hidden" type="button">
+            Forge Gate Key (Combine Shards)
+          </button>
+          <button id="npc-close-btn" class="secondary-btn full-btn" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Riddle Gate Puzzle Modal -->
+    <div id="riddle-overlay" class="hidden">
+      <div class="modal-card npc-card">
+        <span class="badge">WEST CHAMBER · RIDDLE</span>
+        <h3 id="riddle-title">Gate of Whispers</h3>
+        <p id="riddle-question" class="npc-text"></p>
+        <div id="riddle-options" class="pause-actions"></div>
+        <p id="riddle-feedback" class="lobby-error hidden"></p>
+        <button id="riddle-close-btn" class="secondary-btn full-btn" type="button" style="margin-top:10px">Close</button>
+      </div>
+    </div>
+
+    <!-- Interactive 9-Dot Memory Pattern Safe Modal (Mouse + Touch Drag!) -->
+    <div id="memory-overlay" class="hidden">
+      <div class="modal-card memory-card">
+        <span class="badge">EAST CHAMBER · MEMORY SAFE</span>
+        <h3 id="memory-title">9-Dot Memory Safe</h3>
+        <p id="memory-status" class="npc-text">Watch the glowing pattern, then drag across the dots to repeat it.</p>
+        <div class="pattern-board-wrap">
+          <svg id="pattern-lines" viewBox="0 0 240 240"></svg>
+          <div id="pattern-grid"></div>
+        </div>
+        <p id="memory-feedback" class="lobby-error hidden"></p>
+        <div class="clear-actions" style="margin-top:12px">
+          <button id="memory-replay-btn" class="secondary-btn" type="button">Replay Pattern</button>
+          <button id="memory-clear-btn" class="secondary-btn" type="button">Clear</button>
+          <button id="memory-close-btn" class="secondary-btn" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="clear-overlay" class="hidden">
+      <div class="clear-card">
+        <span class="badge">CHAMBER CLEARED</span>
+        <h2 id="clear-title">Party Escaped!</h2>
+        <p id="clear-desc">All seals opened and every explorer reached the portal.</p>
+        <div id="clear-stats" class="clear-stats-grid"></div>
+        <div class="clear-actions">
+          <button id="next-btn" type="button">Next Level</button>
+          <button id="reset-btn" class="btn-secondary" type="button">Replay</button>
+          <button id="clear-home-btn" class="btn-secondary" type="button">Home</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
