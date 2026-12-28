@@ -28,7 +28,7 @@ A ready-to-use [`render.yaml`](./render.yaml) Blueprint is included.
 3. Click **Apply** — Render installs dependencies, runs `npm run build`, starts `npm start`, and monitors `/health`.
 4. Share your `https://dungeon-escape.onrender.com` link with friends!
 
-*(Or create a manual **Web Service** with Build Command `npm ci && npm run build`, Start Command `npm start`, and Health Check Path `/health`.)*
+*(Or create a manual **Web Service** with Build Command `npm ci --include=dev && npm run build`, Start Command `npm start`, and Health Check Path `/health`.)*
 
 ### Option B: Railway
 1. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo**.
